@@ -58,7 +58,7 @@ def fetch_codex_v8_artifacts(
 ) -> RustyV8ArtifactPair:
     version = version or resolved_v8_crate_version()
     release_url = (
-        f"https://github.com/openai/codex/releases/download/rusty-v8-v{version}"
+        f"https://github.com/loong64/codex/releases/download/rusty-v8-v{version}"
     )
     # A fresh query avoids cached GitHub redirects with expired signatures.
     query = f"cache_bust={time.time_ns()}"

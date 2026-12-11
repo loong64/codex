@@ -702,6 +702,7 @@ inherits = "test"
 opt-level = 0
 
 [patch.crates-io]
+seccompiler = { git = "https://github.com/loong64/seccompiler.git", branch = "loong64-v0.5.0" }
 # Uncomment to debug local changes.
 # ratatui = { path = "../../ratatui" }
 crossterm = { git = "https://github.com/openai-oss-forks/crossterm", rev = "dba8a0c326f197ff20ad2653cbecd736eb8374d0" }
