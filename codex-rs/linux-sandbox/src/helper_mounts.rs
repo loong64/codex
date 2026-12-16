@@ -288,11 +288,11 @@ impl VerifiedMounts {
                     permissions,
                     read_only: required,
                 } => {
-                    fstatfs(&fd)?.f_type == libc::TMPFS_MAGIC
+                    fstatfs(&fd)?.f_type == libc::TMPFS_MAGIC as rustix::fs::FsWord
                         && permissions.is_none_or(|mode| stat.stx_mode & 0o777 == mode)
                         && (!required || read_only()?)
                 }
-                ExpectedMount::Proc => fstatfs(&fd)?.f_type == libc::PROC_SUPER_MAGIC,
+                ExpectedMount::Proc => fstatfs(&fd)?.f_type == rustix::fs::PROC_SUPER_MAGIC,
             };
             if !matches {
                 return Err(io::Error::other("unexpected filesystem helper mount"));
@@ -304,11 +304,13 @@ impl VerifiedMounts {
 
     /// Check every mount attachment before dispatch, including nested masks.
     pub fn recheck(&self) -> io::Result<()> {
+        // Linux AT_STATX_DONT_SYNC; rustix's libc backend does not expose it on musl.
+        const AT_STATX_DONT_SYNC: AtFlags = AtFlags::from_bits_retain(0x4000);
         for (path, expected) in &self.0 {
             let stat = statx(
                 rustix::fs::CWD,
                 path,
-                AtFlags::STATX_DONT_SYNC,
+                AT_STATX_DONT_SYNC,
                 StatxFlags::MNT_ID,
             )?;
             if mount_id(&stat)? != *expected {
