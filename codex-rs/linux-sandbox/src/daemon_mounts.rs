@@ -75,7 +75,9 @@ pub(crate) fn credential_file_mount_paths(
 impl MountInputs {
     fn read(file: &fs::File, path: PathBuf, masked_root: Option<&Path>) -> io::Result<Self> {
         let device = file.metadata()?.dev();
-        let filesystem = if fstatfs(file).is_ok_and(|stat| stat.f_type == libc::BTRFS_SUPER_MAGIC) {
+        let filesystem = if fstatfs(file)
+            .is_ok_and(|stat| stat.f_type == libc::BTRFS_SUPER_MAGIC as rustix::fs::FsWord)
+        {
             SocketFilesystem::Btrfs
         } else {
             SocketFilesystem::Other
