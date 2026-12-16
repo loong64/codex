@@ -53,6 +53,12 @@ def bazel_output_path(path: str) -> Path:
     return bazel_execroot() / path
 
 
+def bazel_platform_label(platform: str) -> str:
+    if platform.startswith(("//", "@")):
+        return platform
+    return f"@llvm//platforms:{platform}"
+
+
 def bazel_output_files(
     platform: str,
     labels: list[str],
@@ -66,7 +72,7 @@ def bazel_output_files(
             "cquery",
             "-c",
             compilation_mode,
-            f"--platforms=@llvm//platforms:{platform}",
+            f"--platforms={bazel_platform_label(platform)}",
             *[f"--config={config}" for config in bazel_configs],
             "--output=files",
             expression,
@@ -93,7 +99,7 @@ def bazel_build(
             "build",
             "-c",
             compilation_mode,
-            f"--platforms=@llvm//platforms:{platform}",
+            f"--platforms={bazel_platform_label(platform)}",
             *[f"--config={config}" for config in bazel_configs],
             *download_args,
             *labels,

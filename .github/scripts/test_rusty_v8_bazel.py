@@ -14,6 +14,22 @@ import rusty_v8_module_bazel
 
 
 class RustyV8BazelTest(unittest.TestCase):
+    def test_build_and_query_accept_platform_labels_and_shorthands(self) -> None:
+        for platform, expected in (
+            ("linux_s390x", "@llvm//platforms:linux_s390x"),
+            ("@llvm//platforms:linux_s390x", "@llvm//platforms:linux_s390x"),
+            ("//third_party/v8:linux_riscv64_gnu_v8", "//third_party/v8:linux_riscv64_gnu_v8"),
+        ):
+            with (
+                self.subTest(platform=platform),
+                patch.object(rusty_v8_bazel.subprocess, "run") as build,
+                patch.object(rusty_v8_bazel.subprocess, "check_output", return_value="") as query,
+            ):
+                rusty_v8_bazel.bazel_build(platform, ["//third_party/v8:pair"])
+                rusty_v8_bazel.bazel_output_files(platform, ["//third_party/v8:pair"])
+                self.assertIn(f"--platforms={expected}", build.call_args.args[0])
+                self.assertIn(f"--platforms={expected}", query.call_args.args[0])
+
     def test_consumer_selectors_track_resolved_crate_version(self) -> None:
         build_bazel = (
             rusty_v8_bazel.ROOT / "third_party" / "v8" / "BUILD.bazel"

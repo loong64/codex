@@ -1,8 +1,37 @@
 load("@bazel_skylib//rules:copy_file.bzl", "copy_file")
 load("@rules_cc//cc:cc_static_library.bzl", "cc_static_library")
 load("@rules_cc//cc:defs.bzl", "cc_library")
+load("@rules_rs//rs:rules_rust_bindgen.bzl", "rust_bindgen")
 
 package(default_visibility = ["//visibility:public"])
+
+# V8 includes asm/hwprobe.h; glibc 2.33's default Linux UAPI is too old.
+# Select newer kernel headers without changing the glibc ABI baseline.
+platform(
+    name = "linux_riscv64_gnu_v8",
+    parents = ["@llvm//platforms:linux_riscv64"],
+    constraint_values = ["@llvm//constraints/kernel/linux:6.12"],
+)
+
+
+# Match the glibc 2.36 baseline of @llvm//platforms:linux_loongarch64.
+config_setting(
+    name = "platform_loongarch64_unknown_linux_gnu",
+    constraint_values = [
+        "@platforms//cpu:loongarch64",
+        "@platforms//os:linux",
+        "@llvm//constraints/libc:gnu.2.36",
+    ],
+)
+
+config_setting(
+    name = "platform_loongarch64_unknown_linux_musl",
+    constraint_values = [
+        "@platforms//cpu:loongarch64",
+        "@platforms//os:linux",
+        "@llvm//constraints/libc:musl",
+    ],
+)
 
 config_setting(
     name = "platform_aarch64_unknown_linux_musl",
@@ -76,6 +105,8 @@ alias(
         "@rules_rs//rs/platforms/config:aarch64-pc-windows-msvc": ":v8_152_2_0_aarch64_pc_windows_msvc",
         "@rules_rs//rs/platforms/config:aarch64-unknown-linux-gnu": ":v8_152_2_0_aarch64_unknown_linux_gnu_bazel",
         ":platform_aarch64_unknown_linux_musl": ":v8_152_2_0_aarch64_unknown_linux_musl_release_base",
+        ":platform_loongarch64_unknown_linux_gnu": ":_v8_152_2_0_linux_cross",
+        ":platform_loongarch64_unknown_linux_musl": ":_v8_152_2_0_linux_cross",
         "@rules_rs//rs/platforms/config:x86_64-apple-darwin": ":v8_152_2_0_x86_64_apple_darwin_bazel",
         "@rules_rs//rs/platforms/config:x86_64-pc-windows-gnullvm": ":v8_152_2_0_x86_64_pc_windows_gnullvm",
         "@rules_rs//rs/platforms/config:x86_64-pc-windows-msvc": ":v8_152_2_0_x86_64_pc_windows_msvc",
@@ -93,6 +124,8 @@ alias(
         "@rules_rs//rs/platforms/config:aarch64-pc-windows-msvc": ":src_binding_release_aarch64_pc_windows_msvc_152_2_0_release",
         "@rules_rs//rs/platforms/config:aarch64-unknown-linux-gnu": ":src_binding_release_aarch64_unknown_linux_gnu_152_2_0_release",
         ":platform_aarch64_unknown_linux_musl": ":src_binding_release_aarch64_unknown_linux_musl_152_2_0_release",
+        ":platform_loongarch64_unknown_linux_gnu": ":binding_generated_152_2_0_linux_cross",
+        ":platform_loongarch64_unknown_linux_musl": ":binding_generated_152_2_0_linux_cross",
         "@rules_rs//rs/platforms/config:x86_64-apple-darwin": ":src_binding_release_x86_64_apple_darwin_152_2_0_release",
         "@rules_rs//rs/platforms/config:x86_64-pc-windows-gnullvm": ":src_binding_release_x86_64_pc_windows_gnullvm_152_2_0_release",
         "@rules_rs//rs/platforms/config:x86_64-pc-windows-msvc": ":src_binding_release_x86_64_pc_windows_msvc_152_2_0_release",
@@ -120,6 +153,7 @@ V8_STATIC_LIBRARY_FEATURES = [
     "-validate-static-library",
 ]
 
+
 alias(
     name = "rusty_v8_llvm_libc_headers",
     actual = "@rusty_v8_llvm_libc//:v8_headers",
@@ -129,6 +163,9 @@ cc_library(
     name = "rusty_v8_custom_libcxx_headers",
     defines = select({
         ":platform_aarch64_unknown_linux_musl": ["ANDROID_HOST_MUSL"],
+        ":platform_loongarch64_unknown_linux_musl": ["ANDROID_HOST_MUSL"],
+        "@llvm//platforms/config:linux_riscv64_musl": ["ANDROID_HOST_MUSL"],
+        "@llvm//platforms/config:linux_s390x_musl": ["ANDROID_HOST_MUSL"],
         ":platform_x86_64_unknown_linux_musl": ["ANDROID_HOST_MUSL"],
         "//conditions:default": [],
     }),
@@ -448,3 +485,92 @@ filegroup(
         ":v8_152_2_0_aarch64_unknown_linux_musl_release",
     ],
 )
+
+# The same target headers and profile build both the C++ archive and the Rust
+# bindings. Do not reuse or edit a pre-generated binding from another CPU.
+LINUX_CROSS_TARGETS = [
+    ("loongarch64", "loongarch64", "gnu.2.36"),
+    ("riscv64", "riscv64gc", "gnu.2.33"),
+    ("s390x", "s390x", "gnu.2.28"),
+]
+
+cc_library(
+    name = "_binding_headers_152_2_0_linux_cross",
+    hdrs = [
+        "@v8_crate_152_2_0//:binding_hpp",
+        "@v8_crate_152_2_0//:support_h",
+    ],
+    deps = [":v8_152_2_0_binding"],
+    tags = ["manual"],
+)
+
+rust_bindgen(
+    name = "binding_generated_152_2_0_linux_cross",
+    bindgen_flags = [
+        "--generate-cstr",
+        "--rustified-enum=.*UseCounterFeature",
+        "--rustified-enum=.*ModuleImportPhase",
+        "--rustified-enum=.*Intercepted",
+        "--bitfield-enum=.*GCType",
+        "--bitfield-enum=.*GCCallbackFlags",
+        "--allowlist-item=v8__.*",
+        "--allowlist-item=cppgc__.*",
+        "--allowlist-item=RustObj",
+        "--allowlist-item=memory_span_t",
+        "--allowlist-item=const_memory_span_t",
+        "--allowlist-item=ExternalConstOneByteStringResource",
+        "--blocklist-item=cppgc.*Visitor",
+        "--blocklist-item=RustObj.*Trace",
+    ],
+    cc_lib = ":_binding_headers_152_2_0_linux_cross",
+    clang_flags = ["-x", "c++"] + V8_COPTS + V8_CUSTOM_LIBCXX_COPTS + select({
+        "@llvm//platforms/config:linux_{}_{}".format(cpu, libc): [
+            "--target={}-unknown-linux-{}".format(cpu, libc),
+        ]
+        for cpu, _, _ in LINUX_CROSS_TARGETS
+        for libc in ["gnu", "musl"]
+    }),
+    header = "@v8_crate_152_2_0//:binding_hpp",
+    tags = ["manual"],
+)
+
+cc_static_library(
+    name = "_v8_152_2_0_linux_cross_base",
+    features = V8_STATIC_LIBRARY_FEATURES,
+    deps = [
+        ":rusty_v8_custom_libcxx_runtime",
+        ":v8_152_2_0_binding",
+    ],
+    tags = ["manual"],
+)
+
+genrule(
+    name = "_v8_152_2_0_linux_cross",
+    srcs = [
+        ":_v8_152_2_0_linux_cross_base",
+        "@llvm//runtimes/compiler-rt:clang_rt.builtins.static",
+    ],
+    outs = ["libv8_152_2_0_linux_cross.a"],
+    cmd = '$(location @llvm//tools:llvm-ar) qcsL "$@" $(SRCS)',
+    tools = ["@llvm//tools:llvm-ar"],
+    visibility = ["//visibility:private"],
+)
+
+[
+    filegroup(
+        name = "rusty_v8_{}_{}_unknown_linux_{}".format(kind, rust_arch, libc),
+        srcs = [
+            ":_v8_152_2_0_linux_cross",
+            ":binding_generated_152_2_0_linux_cross",
+        ],
+        tags = ["manual"],
+        target_compatible_with = [
+            "@platforms//cpu:" + cpu,
+            "@platforms//os:linux",
+            "@llvm//constraints/libc:" + libc_constraint,
+        ],
+    )
+    for cpu, rust_arch, glibc in LINUX_CROSS_TARGETS
+    for libc, libc_constraint in [("gnu", glibc), ("musl", "musl")]
+    for kind in (["release_pair"] if cpu == "s390x" else ["release_pair", "sandbox_release_pair"])
+]

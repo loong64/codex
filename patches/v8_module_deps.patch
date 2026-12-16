@@ -7,7 +7,7 @@ diff --git a/orig/v8-15.2.124.1/MODULE.bazel b/mod/v8-15.2.124.1/MODULE.bazel
 index b8bf8bd..573f463 100644
 --- a/orig/v8-15.2.124.1/MODULE.bazel
 +++ b/mod/v8-15.2.124.1/MODULE.bazel
-@@ -8,193 +8,67 @@ bazel_dep(name = "rules_cc", version = "0.2.17")
+@@ -8,193 +8,69 @@ bazel_dep(name = "rules_cc", version = "0.2.17")
  bazel_dep(name = "rules_python", version = "1.7.0")
  bazel_dep(name = "platforms", version = "1.0.0")
  bazel_dep(name = "abseil-cpp", version = "20250814.1")
@@ -196,6 +196,8 @@ index b8bf8bd..573f463 100644
 -    toolchain_identifier = "local_clang",
 +http_archive(
 +    name = "simdutf",
++    patch_args = ["-p1"],
++    patches = ["@v8//:bazel/simdutf-loongarch-hwcap.patch"],
 +    build_file_content = 'load("@rules_cc//cc:defs.bzl", "cc_library")\n\ncc_library(\n    name = "simdutf",\n    srcs = ["src/simdutf.cpp"],\n    hdrs = glob(["include/**/*.h"]),\n    textual_hdrs = glob(["src/**/*.h", "src/**/*.cpp"], exclude = ["src/simdutf.cpp"]),\n    copts = ["-std=c++20"],\n    include_prefix = "third_party/simdutf",\n    includes = ["include", "src"],\n    strip_include_prefix = "include",\n    visibility = ["//visibility:public"],\n)\n',
 +    sha256 = "0180de81a1dd48a87b8c0442ffa81734f3db91a7350914107a449935124e3c6f",
 +    strip_prefix = "simdutf-7.7.0",
@@ -254,10 +256,9 @@ index b8bf8bd..573f463 100644
 +use_repo(pip, "v8_python_deps")
 diff --git a/mod/v8-15.2.124.1/bazel/highway.patch b/mod/v8-15.2.124.1/bazel/highway.patch
 new file mode 100644
-index 0000000..5a13dd0
 --- /dev/null
 +++ b/mod/v8-15.2.124.1/bazel/highway.patch
-@@ -0,0 +1,25 @@
+@@ -0,0 +1,34 @@
 +diff --git a/BUILD b/BUILD
 +--- a/BUILD
 ++++ b/BUILD
@@ -270,16 +271,25 @@ index 0000000..5a13dd0
 + # Placeholder#2 for Guitar, do not remove
 +
 + package(
-+@@ -134,11 +134,7 @@ COPTS = select({
-+     ],
++@@ -125,17 +125,12 @@
++     ":compiler_clangcl": CLANG_OR_CLANGCL_OPTS,
++     # Default to clang because compiler detection only works in Bazel
++     "//conditions:default": CLANG_ONLY_COPTS,
++-}) + select({
++-    "@platforms//cpu:riscv64": [
++-        "-march=rv64gcv1p0",
++-        "-menable-experimental-extensions",
++-    ],
++-    "//conditions:default": [
++-    ],
 + })
 +
-+-DEFINES = select({
++ DEFINES = select({
 +-    ":compiler_msvc": ["HWY_SHARED_DEFINE"],
 +-    ":compiler_clangcl": ["HWY_SHARED_DEFINE"],
-+-    "//conditions:default": [],
-+-})
-++DEFINES = []
-+
-+ # Unused on Bazel builds, where this is not defined/known; Copybara replaces
-+ # usages with an empty list.
+++    # Keep rv64gc as the baseline for Highway and its consumers.
+++    "@platforms//cpu:riscv64": ["HWY_DISABLED_TARGETS=HWY_RVV"],
+++    # Highway already provides fallback HWCAP constants for s390x.
+++    "@platforms//cpu:s390x": ["TOOLCHAIN_MISS_ASM_HWCAP_H"],
++     "//conditions:default": [],
++ })

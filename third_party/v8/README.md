@@ -125,3 +125,31 @@ assets directly, using the `rusty-v8-v<crate_version>` release tag.
 
 Do not mix artifacts across crate versions. The archive and binding must match
 the exact resolved `v8` crate version in `codex-rs/Cargo.lock`.
+
+### Linux cross-build test branch
+
+The canary builds LoongArch64, RISC-V 64 and s390x GNU/musl artifacts with
+hermetic-llvm on x86-64. It uses the same staging script as the release build
+and does not publish releases. For example:
+
+```sh
+python3 .github/scripts/rusty_v8_bazel.py stage-release-pair \
+  --platform linux_riscv64_musl --target riscv64gc-unknown-linux-musl \
+  --compilation-mode opt --bazel-config v8-target-riscv64 \
+  --sandbox --output-dir dist/riscv64-musl
+```
+
+s390x tests only the plain release profile: upstream V8 does not enable
+External Code Space on s390x, so the pointer-compressed sandbox profile is not
+offered. The s390x musl row only tests the V8 archive and generated bindings.
+Rust does not ship a standard library for the Tier 3 `s390x-unknown-linux-musl`
+target.
+
+For RISC-V GNU, use `//third_party/v8:linux_riscv64_gnu_v8` as the platform.
+It selects Linux 6.12 UAPI headers for hwprobe while retaining glibc 2.33.
+Use the matching platform and `v8-target-loong64` or `v8-target-s390x` for
+the other architectures. For the plain release profile, replace `--sandbox`
+with `--bazel-config v8-release-compat`. Both s390x builds run a static,
+big-endian musl snapshot generator under `qemu-s390x-static`. The GNU archive
+and bindings still target glibc. No separate rootfs is needed. Bindings are
+generated from the target headers for each build.
