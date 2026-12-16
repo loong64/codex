@@ -1,0 +1,300 @@
+# What: add LoongArch and RISC-V source groups and cross-build big-endian s390x snapshots.
+# RISC-V filegroup changes adapted from sudaoer/codex-riscv64 (Apache-2.0):
+# https://github.com/sudaoer/codex-riscv64/commit/7bd981ab9e2d2201080ccdb3e0b6d4d7b00af3f1
+
+diff --git a/orig/v8-15.2.124.1/BUILD.bazel b/mod/v8-15.2.124.1/BUILD.bazel
+--- a/orig/v8-15.2.124.1/BUILD.bazel
++++ b/mod/v8-15.2.124.1/BUILD.bazel
+@@ -1027,6 +1027,7 @@
+         "@v8//bazel/config:v8_target_arm": [
+             "src/base/cpu/cpu-arm.cc",
+         ],
++        "@v8//bazel/config:v8_target_loong64": ["src/base/cpu/cpu-loong64.cc"],
+         "@v8//bazel/config:v8_target_ppc64le": [
+             "src/base/cpu/cpu-ppc.cc",
+         ],
+@@ -2894,6 +2895,32 @@
+             "src/regexp/arm64/regexp-macro-assembler-arm64.h",
+             "src/wasm/baseline/arm64/liftoff-assembler-arm64-inl.h",
+         ],
++        "@v8//bazel/config:v8_target_loong64": [
++            "src/baseline/loong64/baseline-assembler-loong64-inl.h",
++            "src/baseline/loong64/baseline-compiler-loong64-inl.h",
++            "src/codegen/loong64/assembler-loong64-inl.h",
++            "src/codegen/loong64/assembler-loong64.cc",
++            "src/codegen/loong64/assembler-loong64.h",
++            "src/codegen/loong64/constants-loong64.cc",
++            "src/codegen/loong64/constants-loong64.h",
++            "src/codegen/loong64/cpu-loong64.cc",
++            "src/codegen/loong64/interface-descriptors-loong64-inl.h",
++            "src/codegen/loong64/macro-assembler-loong64.cc",
++            "src/codegen/loong64/macro-assembler-loong64.h",
++            "src/codegen/loong64/register-loong64.h",
++            "src/codegen/loong64/reglist-loong64.h",
++            "src/deoptimizer/loong64/deoptimizer-loong64.cc",
++            "src/diagnostics/loong64/disasm-loong64.cc",
++            "src/diagnostics/loong64/unwinder-loong64.cc",
++            "src/execution/loong64/frame-constants-loong64.cc",
++            "src/execution/loong64/frame-constants-loong64.h",
++            "src/execution/loong64/simulator-loong64.cc",
++            "src/execution/loong64/simulator-loong64.h",
++            "src/maglev/loong64/maglev-assembler-loong64-inl.h",
++            "src/regexp/loong64/regexp-macro-assembler-loong64.cc",
++            "src/regexp/loong64/regexp-macro-assembler-loong64.h",
++            "src/wasm/baseline/loong64/liftoff-assembler-loong64-inl.h",
++        ],
+         "@v8//bazel/config:v8_target_s390x": [
+             "src/baseline/s390/baseline-assembler-s390-inl.h",
+             "src/baseline/s390/baseline-compiler-s390-inl.h",
+@@ -2923,10 +2950,14 @@
+         "@v8//bazel/config:v8_target_riscv64": [
+             "src/baseline/riscv/baseline-assembler-riscv-inl.h",
+             "src/baseline/riscv/baseline-compiler-riscv-inl.h",
++            "src/codegen/riscv/assembler-riscv.cc",
+             "src/codegen/riscv/assembler-riscv-inl.h",
+             "src/codegen/riscv/assembler-riscv.h",
++            "src/codegen/riscv/base-assembler-riscv.cc",
+             "src/codegen/riscv/base-assembler-riscv.h",
++            "src/codegen/riscv/base-constants-riscv.cc",
+             "src/codegen/riscv/base-constants-riscv.h",
++            "src/codegen/riscv/base-riscv-i.cc",
+             "src/codegen/riscv/base-riscv-i.h",
+             "src/codegen/riscv/constant-pool-riscv.cc",
+             "src/codegen/riscv/constant-pool-riscv.h",
+@@ -2935,27 +2966,45 @@
+             "src/codegen/riscv/constant-riscv-c.h",
+             "src/codegen/riscv/constant-riscv-d.h",
+             "src/codegen/riscv/constant-riscv-f.h",
++            "src/codegen/riscv/constant-riscv-i.h",
+             "src/codegen/riscv/constant-riscv-m.h",
+             "src/codegen/riscv/constant-riscv-v.h",
+             "src/codegen/riscv/constant-riscv-zfa.h",
++            "src/codegen/riscv/constant-riscv-zfh.h",
++            "src/codegen/riscv/constant-riscv-zicond.h",
+             "src/codegen/riscv/constant-riscv-zicsr.h",
+             "src/codegen/riscv/constant-riscv-zifencei.h",
++            "src/codegen/riscv/constant-riscv-zimop.h",
+             "src/codegen/riscv/constants-riscv.h",
++            "src/codegen/riscv/cpu-riscv.cc",
++            "src/codegen/riscv/extension-riscv-a.cc",
+             "src/codegen/riscv/extension-riscv-a.h",
++            "src/codegen/riscv/extension-riscv-b.cc",
+             "src/codegen/riscv/extension-riscv-b.h",
++            "src/codegen/riscv/extension-riscv-c.cc",
+             "src/codegen/riscv/extension-riscv-c.h",
++            "src/codegen/riscv/extension-riscv-d.cc",
+             "src/codegen/riscv/extension-riscv-d.h",
++            "src/codegen/riscv/extension-riscv-f.cc",
+             "src/codegen/riscv/extension-riscv-f.h",
+-            "src/codegen/riscv/extension-riscv-inl.h",
++            "src/codegen/riscv/extension-riscv-m.cc",
+             "src/codegen/riscv/extension-riscv-m.h",
++            "src/codegen/riscv/extension-riscv-v.cc",
+             "src/codegen/riscv/extension-riscv-v.h",
+             "src/codegen/riscv/extension-riscv-zfa.cc",
+             "src/codegen/riscv/extension-riscv-zfa.h",
++            "src/codegen/riscv/extension-riscv-zfh.cc",
++            "src/codegen/riscv/extension-riscv-zfh.h",
++            "src/codegen/riscv/extension-riscv-zicond.cc",
++            "src/codegen/riscv/extension-riscv-zicond.h",
++            "src/codegen/riscv/extension-riscv-zicsr.cc",
+             "src/codegen/riscv/extension-riscv-zicsr.h",
++            "src/codegen/riscv/extension-riscv-zifencei.cc",
+             "src/codegen/riscv/extension-riscv-zifencei.h",
+             "src/codegen/riscv/extension-riscv-zimop.cc",
+             "src/codegen/riscv/extension-riscv-zimop.h",
+             "src/codegen/riscv/interface-descriptors-riscv-inl.h",
++            "src/codegen/riscv/macro-assembler-riscv.cc",
+             "src/codegen/riscv/macro-assembler-riscv.h",
+             "src/codegen/riscv/register-riscv.h",
+             "src/codegen/riscv/reglist-riscv.h",
+@@ -3016,6 +3065,14 @@
+             "src/trap-handler/handler-outside-simulator.cc",
+             "src/trap-handler/trap-handler-simulator.h",
+         ],
++        "@v8//bazel/config:v8_loong64_simulator": [
++            "src/trap-handler/handler-outside-simulator.cc",
++            "src/trap-handler/trap-handler-simulator.h",
++        ],
++        "@v8//bazel/config:v8_riscv64_simulator": [
++            "src/trap-handler/handler-outside-simulator.cc",
++            "src/trap-handler/trap-handler-simulator.h",
++        ],
+         "//conditions:default": [],
+     }) + select({
+         "@v8//bazel/config:is_windows_64bit": [
+@@ -3773,6 +3830,12 @@
+             "src/compiler/backend/arm64/unwinding-info-writer-arm64.cc",
+             "src/compiler/backend/arm64/unwinding-info-writer-arm64.h",
+         ],
++        "@v8//bazel/config:v8_target_loong64": [
++            "src/compiler/backend/loong64/code-generator-loong64.cc",
++            "src/compiler/backend/loong64/instruction-codes-loong64.h",
++            "src/compiler/backend/loong64/instruction-scheduler-loong64.cc",
++            "src/compiler/backend/loong64/instruction-selector-loong64.cc",
++        ],
+         "@v8//bazel/config:v8_target_s390x": [
+             "src/compiler/backend/s390/code-generator-s390.cc",
+             "src/compiler/backend/s390/instruction-codes-s390.h",
+@@ -3785,7 +3848,9 @@
+             "src/compiler/backend/riscv/code-generator-riscv.cc",
+             "src/compiler/backend/riscv/instruction-codes-riscv.h",
+             "src/compiler/backend/riscv/instruction-scheduler-riscv.cc",
++            "src/compiler/backend/riscv/instruction-selector-riscv.h",
+             "src/compiler/backend/riscv/instruction-selector-riscv64.cc",
++            "src/compiler/backend/riscv/register-constraints-riscv.h",
+         ],
+         "@v8//bazel/config:v8_target_ppc64le": [
+             "src/compiler/backend/ppc/code-generator-ppc.cc",
+@@ -3903,6 +3968,8 @@
+             "src/maglev/maglev-range-verification.h",
+             "src/maglev/maglev-reducer-inl.h",
+             "src/maglev/maglev-reducer.h",
++            "src/maglev/maglev-map-inference.h",
++            "src/maglev/maglev-regalloc-node-info.h",
+             "src/maglev/maglev-register-frame-array.h",
+             "src/maglev/maglev-phase.h",
+             "src/maglev/maglev-phi-representation-selector.cc",
+@@ -4010,6 +4077,7 @@
+         "@v8//bazel/config:v8_target_x64": ["src/builtins/x64/builtins-x64.cc"],
+         "@v8//bazel/config:v8_target_arm": ["src/builtins/arm/builtins-arm.cc"],
+         "@v8//bazel/config:v8_target_arm64": ["src/builtins/arm64/builtins-arm64.cc"],
++        "@v8//bazel/config:v8_target_loong64": ["src/builtins/loong64/builtins-loong64.cc"],
+         "@v8//bazel/config:v8_target_s390x": ["src/builtins/s390/builtins-s390.cc"],
+         "@v8//bazel/config:v8_target_riscv64": ["src/builtins/riscv/builtins-riscv.cc"],
+         "@v8//bazel/config:v8_target_ppc64le": ["src/builtins/ppc/builtins-ppc.cc"],
+@@ -4157,12 +4225,13 @@
+         # Note these cannot be v8_target_is_* selects because these contain
+         # inline assembly that runs inside the executable. Since these are
+         # linked directly into mksnapshot, they must use the actual target cpu.
++        "@v8//bazel/config:is_inline_asm_loong64": ["src/heap/base/asm/loong64/push_registers_asm.cc"],
+         "@v8//bazel/config:is_inline_asm_ia32": ["src/heap/base/asm/ia32/push_registers_asm.cc"],
+         "@v8//bazel/config:is_inline_asm_x64": ["src/heap/base/asm/x64/push_registers_asm.cc"],
+         "@v8//bazel/config:is_inline_asm_arm": ["src/heap/base/asm/arm/push_registers_asm.cc"],
+         "@v8//bazel/config:is_inline_asm_arm64": ["src/heap/base/asm/arm64/push_registers_asm.cc"],
+         "@v8//bazel/config:is_inline_asm_s390x": ["src/heap/base/asm/s390/push_registers_asm.cc"],
+-        "@v8//bazel/config:is_inline_asm_riscv64": ["src/heap/base/asm/riscv64/push_registers_asm.cc"],
++        "@v8//bazel/config:is_inline_asm_riscv64": ["src/heap/base/asm/riscv/push_registers_asm.cc"],
+         "@v8//bazel/config:is_inline_asm_ppc64le": ["src/heap/base/asm/ppc/push_registers_asm.cc"],
+         "@v8//bazel/config:is_msvc_asm_ia32": ["src/heap/base/asm/ia32/push_registers_asm.cc"],
+         "@v8//bazel/config:is_msvc_asm_x64": ["src/heap/base/asm/x64/push_registers_masm.asm"],
+diff --git a/orig/v8-15.2.124.1/bazel/config/BUILD.bazel b/mod/v8-15.2.124.1/bazel/config/BUILD.bazel
+--- a/orig/v8-15.2.124.1/bazel/config/BUILD.bazel
++++ b/mod/v8-15.2.124.1/bazel/config/BUILD.bazel
+@@ -79,6 +79,16 @@
+     constraint_values = ["@platforms//cpu:ppc"],
+ )
+ 
++config_setting(
++    name = "platform_cpu_loong64",
++    constraint_values = ["@platforms//cpu:loongarch64"],
++)
++
++v8_configure_target_cpu(
++    name = "loong64",
++    matching_configs = [":platform_cpu_loong64"],
++)
++
+ v8_target_cpu(
+     name = "v8_target_cpu",
+     build_setting_default = "none",
+@@ -172,6 +182,7 @@
+         ":is_arm64",
+         ":is_s390x",
+         ":is_riscv64",
++        ":is_loong64",
+         ":is_ppc64le",
+     ],
+ )
+@@ -383,3 +394,19 @@
+     name = "ubsan_enabled",
+     values = {"define": "SANITIZER=ubsan"},
+ )
++
++selects.config_setting_group(
++    name = "is_inline_asm_loong64",
++    match_all = [":is_posix", ":is_loong64"],
++)
++
++selects.config_setting_group(
++    name = "v8_loong64_simulator",
++    match_all = [":v8_target_loong64", ":is_x64"],
++)
++
++# RISC-V mksnapshot runs as an x86-64 executable with a RISC-V simulator.
++selects.config_setting_group(
++    name = "v8_riscv64_simulator",
++    match_all = [":v8_target_riscv64", ":is_x64"],
++)
+diff --git a/orig/v8-15.2.124.1/bazel/config/v8-target-cpu.bzl b/mod/v8-15.2.124.1/bazel/config/v8-target-cpu.bzl
+--- a/orig/v8-15.2.124.1/bazel/config/v8-target-cpu.bzl
++++ b/mod/v8-15.2.124.1/bazel/config/v8-target-cpu.bzl
+@@ -14,7 +14,7 @@
+ )
+ 
+ def _host_target_cpu_impl(ctx):
+-    allowed_values = ["arm", "arm64", "ia32", "ppc64le", "riscv64", "s390x", "x64", "none"]
++    allowed_values = ["arm", "arm64", "ia32", "loong64", "ppc64le", "riscv64", "s390x", "x64", "none"]
+     cpu_type = ctx.build_setting_value
+     if cpu_type in allowed_values:
+         return V8CpuTypeInfo(value = cpu_type)
+diff --git a/orig/v8-15.2.124.1/bazel/defs.bzl b/mod/v8-15.2.124.1/bazel/defs.bzl
+--- a/orig/v8-15.2.124.1/bazel/defs.bzl
++++ b/mod/v8-15.2.124.1/bazel/defs.bzl
+@@ -227,7 +227,8 @@
+             "//conditions:default": [],
+         }) + select({
+             "@v8//bazel/config:is_clang_s390x": [
+-                "-fno-integrated-as",
++                "-march=z14",
++                "-ffp-contract=off",
+             ],
+             "//conditions:default": [],
+         }) +  select({
+@@ -506,6 +507,7 @@
+         "armeabi-v7a": "arm32",
+         "s390x": "s390x",
+         "riscv64": "riscv64",
++        "loongarch64": "loong64",
+         "ppc": "ppc64le",
+     }
+     v8_target_cpu = mapping[settings["//command_line_option:cpu"]]
+@@ -527,7 +529,9 @@
+     # snapshot generator must match the target ABI and run on the Windows
+     # runner. Action strategies only choose where an action runs; they cannot
+     # change this executable from the exec to the target configuration.
+-    tool = ctx.executable.target_tool if ctx.attr.target_os == "win" else ctx.executable.tool
++    # Generate the s390x snapshot in the target's big-endian ABI.
++    cross_s390x = ctx.target_platform_has_constraint(ctx.attr._s390x[platform_common.ConstraintValueInfo])
++    tool = ctx.executable.target_tool if cross_s390x or ctx.attr.target_os == "win" else ctx.executable.tool
+     outs = [
+         ctx.actions.declare_file(prefix + "/snapshot" + suffix + ".cc"),
+         ctx.actions.declare_file(prefix + "/embedded" + suffix + ".S"),
+@@ -536,7 +540,7 @@
+         outputs = outs,
+         inputs = [],
+         mnemonic = "V8Mksnapshot",
+-        arguments = [
++        arguments = ([tool.path] if cross_s390x else []) + [
+             "--embedded_variant=Default",
+             "--target_os",
+             ctx.attr.target_os,
+@@ -545,7 +549,9 @@
+             "--embedded_src",
+             outs[1].path,
+         ] + ctx.attr.args,
+-        executable = tool,
++        executable = "/usr/bin/qemu-s390x-static" if cross_s390x else tool,
++        tools = [tool] if cross_s390x else [],
++        execution_requirements = {"no-remote": "1", "no-cache": "1"} if cross_s390x else {},
+         progress_message = "Running mksnapshot",
+     )
+     if ctx.attr.inline_asm_converter:
+@@ -580,6 +586,7 @@
+             cfg = "target",
+         ),
+         "inline_asm_converter": attr.label(executable = True, cfg = "exec"),
++        "_s390x": attr.label(default = "@platforms//cpu:s390x"),
+         "target_os": attr.string(mandatory = True),
+         "prefix": attr.string(mandatory = True),
+         "suffix": attr.string(mandatory = True),

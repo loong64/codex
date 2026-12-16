@@ -287,3 +287,21 @@ for `integrity`. Review each matching BUILD overlay against its stated source,
 then build the V8 generator and source/archive targets on supported platforms.
 The regular V8 canary/release checks validate the resulting engine; they do not
 prove upstream-version equivalence for a substituted source.
+
+### Linux cross-build canary
+
+The canary builds GNU and musl release pairs for LoongArch64, RISC-V 64
+(`riscv64gc` in Rust target names), and s390x. The usual artifact targets
+select the ABI profile and generate bindings from the same target headers:
+
+```sh
+python3 .github/scripts/rusty_v8_bazel.py stage-release-pair \
+  --platform linux_riscv64_musl --target riscv64gc-unknown-linux-musl \
+  --compilation-mode opt --sandbox --output-dir dist/riscv64-musl
+```
+
+Use the corresponding hermetic-llvm platform for other targets. On an x86-64
+runner, s390x uses `/usr/bin/qemu-s390x-static` only to run the statically
+linked, big-endian snapshot generator; no guest rootfs is needed. The canary
+uploads test artifacts and checks their ELF machine, byte order, and hashes.
+It does not switch Codex consumers to new prebuilt archives or publish releases.

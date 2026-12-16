@@ -28,13 +28,14 @@ bazel_dep(name = "with_cfg.bzl", version = "0.12.0")
 # https://github.com/hermeticbuild/hermetic-llvm/pull/903
 # Includes explicit MSVC CRT startup-library selection for dependency-provided main.
 # https://github.com/hermeticbuild/hermetic-llvm/pull/914
+# Carry LoongArch support until it is available in upstream hermetic-llvm.
 archive_override(
     module_name = "llvm",
-    integrity = "sha256-KTjljFEA8dmXkOoVz6Wv3yqkMfqrbS5iDv/ef4GYsu0=",
+    integrity = "sha256-A7yQFA2xuPupCH/O0/NkdNzhQR7Jrm5GUHTNd7gigOc=",
     patch_strip = 1,
     patches = ["//patches:llvm_mingw_import_warnings.patch"],
-    strip_prefix = "hermetic-llvm-d27493f0386c9d4d28f7b12630cb91b0cdfd20f1",
-    urls = ["https://github.com/hermeticbuild/hermetic-llvm/archive/d27493f0386c9d4d28f7b12630cb91b0cdfd20f1.tar.gz"],
+    strip_prefix = "hermetic-llvm-8f7bcec597ce883785f7e8f5fb4f6f4e74b96fcd",
+    urls = ["https://github.com/loong64/hermetic-llvm/archive/8f7bcec597ce883785f7e8f5fb4f6f4e74b96fcd.tar.gz"],
 )
 
 # Preserve case-only SDK aliases when native Windows repository setup feeds
@@ -872,6 +873,7 @@ engine_repository(
         "//patches:v8_array_sort_elements_kind.patch",
         "//third_party/v8:v8_defs.patch",
         "//third_party/v8:v8_windows_snapshot_wine.patch",
+        "//third_party/v8:v8_linux_cross.patch",
     ],
     strip_prefix = "v8-15.2.124.1",
     urls = ["https://github.com/v8/v8/archive/refs/tags/15.2.124.1.tar.gz"],

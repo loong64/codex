@@ -22,6 +22,9 @@ _NOSTDINCXX = "@llvm//config:nostdincxx"
 _NOSTDLIBXX = "@llvm//config:nostdlibxx"
 _CPU_CONSTRAINTS = {
     "arm64": Label("@platforms//cpu:aarch64"),
+    "loong64": Label("@platforms//cpu:loongarch64"),
+    "riscv64": Label("@platforms//cpu:riscv64"),
+    "s390x": Label("@platforms//cpu:s390x"),
     "x64": Label("@platforms//cpu:x86_64"),
 }
 
@@ -52,7 +55,7 @@ _artifact_profile = transition(
 )
 
 def _profiled_files_impl(ctx):
-    constraint_target = ctx.attr._arm64 if ctx.attr.v8_cpu == "arm64" else ctx.attr._x64
+    constraint_target = getattr(ctx.attr, "_" + ctx.attr.v8_cpu)
     if not ctx.target_platform_has_constraint(constraint_target[platform_common.ConstraintValueInfo]):
         fail("%s: V8 CPU %s requires %s on the Bazel target platform. Choose a matching artifact target and --platforms." % (
             ctx.label,
@@ -77,11 +80,14 @@ _v8_artifact_files = rule(
             values = ["source", "release", "sandbox_release"],
         ),
         "srcs": attr.label_list(allow_files = True, cfg = _artifact_profile, mandatory = True),
-        "v8_cpu": attr.string(mandatory = True, values = ["arm64", "x64"]),
+        "v8_cpu": attr.string(mandatory = True, values = sorted(_CPU_CONSTRAINTS)),
         "_allowlist_function_transition": attr.label(
             default = "@bazel_tools//tools/allowlists/function_transition_allowlist",
         ),
         "_arm64": attr.label(default = _CPU_CONSTRAINTS["arm64"]),
+        "_loong64": attr.label(default = _CPU_CONSTRAINTS["loong64"]),
+        "_riscv64": attr.label(default = _CPU_CONSTRAINTS["riscv64"]),
+        "_s390x": attr.label(default = _CPU_CONSTRAINTS["s390x"]),
         "_x64": attr.label(default = _CPU_CONSTRAINTS["x64"]),
     },
 )

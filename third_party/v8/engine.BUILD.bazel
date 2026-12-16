@@ -200,6 +200,7 @@ v8_config(
                 "V8_TARGET_ARCH_ARM64",
                 "V8_ENABLE_SPARKPLUG_PLUS",
             ],
+            "@v8//bazel/config:v8_target_loong64": ["V8_TARGET_ARCH_LOONG64"],
             "@v8//bazel/config:v8_target_s390x": [
                 "V8_TARGET_ARCH_S390X",
             ],
@@ -215,6 +216,9 @@ v8_config(
         },
         no_match_error = "Please specify a target cpu supported by v8",
     ) + select({
+        "@v8//bazel/config:v8_loong64_simulator": ["_LOONG64_TARGET_SIMULATOR"],
+        "//conditions:default": [],
+    }) + select({
         ":v8_target_os_android": [
             "V8_HAVE_TARGET_OS",
             "V8_TARGET_OS_ANDROID",
@@ -818,6 +822,7 @@ v8_binary(
     # Disable that feature so the snapshot remains usable in debug embedders.
     features = select({
         "@@//third_party/v8:platform_windows_msvc": ["-smaller_binary"],
+        "@v8//bazel/config:is_s390x": ["fully_static_link"],
         "//conditions:default": [],
     }),
     icu_deps = [":icu/v8_libshared"],

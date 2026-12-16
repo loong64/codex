@@ -1,0 +1,121 @@
+name: rusty-v8-cross-test
+
+on:
+  push:
+    branches: [v8-linux-cross-v152.2.0]
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/rusty-v8-cross-test.yml"
+      - ".github/scripts/rusty_v8_bazel.py"
+      - "MODULE.bazel"
+      - "third_party/v8/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.platform.target }} / ${{ matrix.profile }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [release, ptrcomp-sandbox]
+        platform:
+          - target: loongarch64-unknown-linux-gnu
+            bazel: linux_loongarch64
+            elf_machine: LoongArch
+            elf_endian: little
+          - target: loongarch64-unknown-linux-musl
+            bazel: linux_loongarch64_musl
+            elf_machine: LoongArch
+            elf_endian: little
+          - target: riscv64gc-unknown-linux-gnu
+            bazel: linux_riscv64
+            elf_machine: RISC-V
+            elf_endian: little
+          - target: riscv64gc-unknown-linux-musl
+            bazel: linux_riscv64_musl
+            elf_machine: RISC-V
+            elf_endian: little
+          - target: s390x-unknown-linux-gnu
+            bazel: linux_s390x
+            elf_machine: IBM S/390
+            elf_endian: big
+          - target: s390x-unknown-linux-musl
+            bazel: linux_s390x_musl
+            elf_machine: IBM S/390
+            elf_endian: big
+
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/prepare-bazel-ci
+        with:
+          target: ${{ matrix.platform.target }}
+          cache-scope: bazel-v8
+
+      - name: Install QEMU for the big-endian snapshot tool
+        if: startsWith(matrix.platform.target, 's390x-')
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-user-static
+          test -x /usr/bin/qemu-s390x-static
+
+      - name: Cross-build and stage the archive and bindings
+        env:
+          PLATFORM: ${{ matrix.platform.bazel }}
+          PROFILE: ${{ matrix.profile }}
+          TARGET: ${{ matrix.platform.target }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          args=(
+            --platform "$PLATFORM"
+            --target "$TARGET"
+            --compilation-mode opt
+            --output-dir dist
+          )
+          if [[ "$PROFILE" == ptrcomp-sandbox ]]; then
+            args+=(--sandbox)
+          fi
+          python3 .github/scripts/rusty_v8_bazel.py stage-release-pair "${args[@]}"
+
+      - name: Verify archive architecture and checksums
+        env:
+          ELF_ENDIAN: ${{ matrix.platform.elf_endian }}
+          ELF_MACHINE: ${{ matrix.platform.elf_machine }}
+          LC_ALL: C
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dist
+          sha256sum --check --strict ./*.sha256
+          test -s ./src_binding_*.rs
+          tmp="$(mktemp)"
+          trap 'rm -f "$tmp"' EXIT
+          gzip -dc ./librusty_v8_*.a.gz > "$tmp"
+          readelf -h "$tmp" | awk -v machine="$ELF_MACHINE" -v endian="$ELF_ENDIAN" '
+            /^[[:space:]]*Class:/ { classes++; if ($NF != "ELF64") bad = 1 }
+            /^[[:space:]]*Data:/ { data++; if ($0 !~ (endian " endian")) bad = 1 }
+            /^[[:space:]]*Machine:/ {
+              sub(/^[[:space:]]*Machine:[[:space:]]*/, "")
+              machines++
+              if ($0 != machine) bad = 1
+            }
+            END { exit !(machines && machines == classes && machines == data && !bad) }
+          '
+
+      - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: rusty-v8-${{ matrix.profile }}-${{ matrix.platform.target }}
+          path: dist/*
+          if-no-files-found: error
